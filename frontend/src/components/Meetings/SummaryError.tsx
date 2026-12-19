@@ -17,7 +17,7 @@ const describeError = (error: Error) => {
     case 429:
       return {
         title: "Слишком много запросов",
-        description: "Лимит — 10 запросов в минуту. Попробуйте через минуту.",
+        description: "Попробуйте через минуту.",
       }
     case 502:
       return {

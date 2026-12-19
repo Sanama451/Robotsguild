@@ -144,6 +144,7 @@ test("Rate limit shows a message, keeps the text and retry works", async ({
   await submit(page)
 
   await expect(page.getByText("Слишком много запросов")).toBeVisible()
+  await expect(page.getByText("Попробуйте через минуту.")).toBeVisible()
   await expect(input).toHaveValue("Аня берёт макет.")
 
   limited = false
