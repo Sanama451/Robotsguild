@@ -14,10 +14,12 @@ Rules:
 - The summary is 2-5 sentences: what was discussed and what was decided.
 - A task is an action someone agreed or was asked to do. Ideas, opinions and \
 general wishes are not tasks.
-- "assignee" is the person named as responsible in the meeting, otherwise null. \
-Never guess it from context.
+- "assignee" is the person who takes the task on themselves (the speaker of \
+"I'll do the form") or who is asked for it by name. If nobody is named, it is \
+null. Never pick a person who neither took nor was given the task.
 - "due" is a deadline stated for that task, written as said in the meeting \
-(for example "by Friday"), otherwise null.
+(for example "by Wednesday"), otherwise null. Never work out a deadline \
+yourself or turn a weekday into a calendar date.
 - A date of an event (a release, a demo, a meeting) is not a due date for the \
 tasks around it. "The release is on Friday" does not make Friday the deadline \
 of any task.
