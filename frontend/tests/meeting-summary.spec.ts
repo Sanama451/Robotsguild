@@ -75,6 +75,35 @@ test("Says so when no tasks were discussed", async ({ page }) => {
   await expect(page.getByText("На встрече задачи не обсуждались")).toBeVisible()
 })
 
+test("Shows a skeleton and disables the button while waiting", async ({
+  page,
+}) => {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(summaryUrl, async (route) => {
+    await gate
+    await route.fulfill({ json: result })
+  })
+  await page.goto("/")
+
+  await page.getByLabel("Расшифровка встречи").fill("Аня берёт макет.")
+  await submit(page)
+
+  const button = page.getByRole("button", { name: "Составляем резюме…" })
+  await expect(button).toBeDisabled()
+  await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible()
+  await expect(page.getByText(result.summary)).toBeHidden()
+
+  release()
+  await expect(page.getByText(result.summary)).toBeVisible()
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Составить резюме" }),
+  ).toBeEnabled()
+})
+
 test("Error keeps the text and retry works", async ({ page }) => {
   let fail = true
   await page.route(summaryUrl, (route) =>
