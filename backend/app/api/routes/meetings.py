@@ -2,8 +2,12 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from app.api.deps import LLMProviderDep
-from app.llm.base import LLMProviderError, LLMProviderTimeoutError
+from app.llm.base import (
+    LLMProviderError,
+    LLMProviderNotConfiguredError,
+    LLMProviderTimeoutError,
+)
+from app.llm.factory import create_llm_provider
 from app.llm.summary import summarize_meeting
 from app.models import MeetingSummary, MeetingTranscript
 
@@ -13,14 +17,17 @@ router = APIRouter(prefix="/meetings", tags=["meetings"])
 
 
 @router.post("/summary", response_model=MeetingSummary)
-async def summarize(
-    transcript: MeetingTranscript, provider: LLMProviderDep
-) -> MeetingSummary:
+async def summarize(transcript: MeetingTranscript) -> MeetingSummary:
     """
     Summarize a meeting transcript and extract its tasks.
     """
     try:
+        provider = create_llm_provider()
         return await summarize_meeting(provider, transcript.text)
+    except LLMProviderNotConfiguredError:
+        raise HTTPException(
+            status_code=503, detail="The summary service is not configured yet"
+        )
     except LLMProviderTimeoutError as e:
         logger.warning("Meeting summary failed: %s", e)
         raise HTTPException(

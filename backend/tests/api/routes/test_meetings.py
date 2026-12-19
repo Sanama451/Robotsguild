@@ -5,10 +5,8 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_llm_provider
 from app.core.config import settings
 from app.llm.base import LLMProvider, LLMProviderError, LLMProviderTimeoutError
-from app.main import app
 
 URL = f"{settings.API_V1_STR}/meetings/summary"
 
@@ -29,9 +27,8 @@ class FakeProvider(LLMProvider):
 @pytest.fixture
 def provider() -> Generator[FakeProvider]:
     fake = FakeProvider()
-    app.dependency_overrides[get_llm_provider] = lambda: fake
-    yield fake
-    app.dependency_overrides.pop(get_llm_provider)
+    with patch("app.api.routes.meetings.create_llm_provider", return_value=fake):
+        yield fake
 
 
 def test_summarize_meeting(client: TestClient, provider: FakeProvider) -> None:
@@ -141,3 +138,12 @@ def test_summarize_meeting_without_api_key(client: TestClient) -> None:
         response = client.post(URL, json={"text": "Short meeting"})
     assert response.status_code == 503
     assert response.json()["detail"] == "The summary service is not configured yet"
+
+
+def test_summarize_meeting_invalid_text_without_api_key(client: TestClient) -> None:
+    with (
+        patch("app.core.config.settings.LLM_PROVIDER", "groq"),
+        patch("app.core.config.settings.GROQ_API_KEY", None),
+    ):
+        response = client.post(URL, json={"text": "   "})
+    assert response.status_code == 422
