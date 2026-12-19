@@ -1,7 +1,8 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import EmailStr
+from pydantic import EmailStr, StringConstraints
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -124,3 +125,21 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class MeetingTranscript(SQLModel):
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)
+    ]
+
+
+class MeetingTask(SQLModel):
+    title: str
+    assignee: str | None = None
+    due: str | None = None
+
+
+class MeetingSummary(SQLModel):
+    summary: str
+    has_tasks: bool
+    tasks: list[MeetingTask]

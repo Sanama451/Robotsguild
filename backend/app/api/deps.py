@@ -11,6 +11,8 @@ from sqlmodel import Session
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
+from app.llm.base import LLMProvider, LLMProviderNotConfiguredError
+from app.llm.factory import create_llm_provider
 from app.models import TokenPayload, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -55,3 +57,15 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+def get_llm_provider() -> LLMProvider:
+    try:
+        return create_llm_provider()
+    except LLMProviderNotConfiguredError:
+        raise HTTPException(
+            status_code=503, detail="The summary service is not configured yet"
+        )
+
+
+LLMProviderDep = Annotated[LLMProvider, Depends(get_llm_provider)]
