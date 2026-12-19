@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { FileText, ListChecks, NotebookPen } from "lucide-react"
+import { useRef } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -60,9 +61,17 @@ function Home() {
     defaultValues: { text: "" },
   })
 
+  const resultRef = useRef<HTMLDivElement>(null)
+
   const mutation = useMutation({
     mutationFn: async (text: string) =>
       (await MeetingsService.summarize({ body: { text } })).data,
+    onMutate: () => {
+      // on one-column layouts the result sits below the fold
+      if (window.matchMedia("(max-width: 1023px)").matches) {
+        resultRef.current?.scrollIntoView({ behavior: "smooth" })
+      }
+    },
   })
 
   const onSubmit = (data: FormData) => {
@@ -184,7 +193,11 @@ function Home() {
             </form>
           </Form>
 
-          <div aria-live="polite" className="lg:sticky lg:top-6">
+          <div
+            ref={resultRef}
+            aria-live="polite"
+            className="scroll-mt-6 lg:sticky lg:top-6"
+          >
             {mutation.isPending ? (
               <SummarySkeleton />
             ) : mutation.isError ? (
