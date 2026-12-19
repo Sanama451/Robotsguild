@@ -96,6 +96,14 @@ def test_summarize_meeting_text_too_long(
     assert provider.calls == []
 
 
+def test_summarize_meeting_length_checked_after_strip(
+    client: TestClient, provider: FakeProvider
+) -> None:
+    provider.replies = [json.dumps({"summary": "Ok.", "has_tasks": False, "tasks": []})]
+    response = client.post(URL, json={"text": "a" * 20_000 + "\n  "})
+    assert response.status_code == 200
+
+
 def test_summarize_meeting_invalid_output_retried(
     client: TestClient, provider: FakeProvider
 ) -> None:
