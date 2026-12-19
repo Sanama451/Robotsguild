@@ -35,7 +35,7 @@ const formSchema = z.object({
       message:
         "Вставьте расшифровку встречи — пустой текст нечего обрабатывать",
     })
-    .refine((value) => value.length <= MAX_LENGTH, {
+    .refine((value) => value.trim().length <= MAX_LENGTH, {
       message: "Текст длиннее 20 000 символов, сократите его",
     }),
 })
@@ -85,7 +85,7 @@ function Home() {
     form.clearErrors("text")
   }
 
-  const length = form.watch("text").length
+  const length = form.watch("text").trim().length
 
   return (
     <div className="flex min-h-svh flex-col">
