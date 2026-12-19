@@ -1,7 +1,9 @@
+import asyncio
 import logging
 
 from fastapi import APIRouter, HTTPException
 
+from app.core.config import settings
 from app.llm.base import (
     LLMProviderError,
     LLMProviderNotConfiguredError,
@@ -15,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 
+llm_slots = asyncio.Semaphore(5)
+
 
 @router.post("/summary", response_model=MeetingSummary)
 async def summarize(transcript: MeetingTranscript) -> MeetingSummary:
@@ -23,12 +27,14 @@ async def summarize(transcript: MeetingTranscript) -> MeetingSummary:
     """
     try:
         provider = create_llm_provider()
-        return await summarize_meeting(provider, transcript.text)
+        async with asyncio.timeout(settings.LLM_TOTAL_TIMEOUT_SECONDS):
+            async with llm_slots:
+                return await summarize_meeting(provider, transcript.text)
     except LLMProviderNotConfiguredError:
         raise HTTPException(
             status_code=503, detail="The summary service is not configured yet"
         )
-    except LLMProviderTimeoutError as e:
+    except (LLMProviderTimeoutError, TimeoutError) as e:
         logger.warning("Meeting summary failed: %s", e)
         raise HTTPException(
             status_code=503,

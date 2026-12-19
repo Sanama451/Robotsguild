@@ -4,7 +4,7 @@ import httpx
 
 from app.llm.base import LLMProvider, LLMProviderError, LLMProviderTimeoutError
 
-RATE_LIMIT_RETRIES = 2
+RATE_LIMIT_RETRIES = 1
 MAX_RETRY_DELAY = 10.0
 
 

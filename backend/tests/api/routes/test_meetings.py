@@ -1,3 +1,4 @@
+import asyncio
 import json
 from collections.abc import Generator
 from unittest.mock import patch
@@ -126,6 +127,21 @@ def test_summarize_meeting_provider_timeout(
 ) -> None:
     provider.error = LLMProviderTimeoutError("groq request timed out")
     response = client.post(URL, json={"text": "Short meeting"})
+    assert response.status_code == 503
+    assert "too long" in response.json()["detail"]
+
+
+def test_summarize_meeting_total_timeout(client: TestClient) -> None:
+    class SlowProvider(LLMProvider):
+        async def complete(self, messages: list[dict[str, str]]) -> str:
+            await asyncio.sleep(5)
+            return "{}"
+
+    with (
+        patch("app.api.routes.meetings.create_llm_provider", SlowProvider),
+        patch("app.core.config.settings.LLM_TOTAL_TIMEOUT_SECONDS", 0.05),
+    ):
+        response = client.post(URL, json={"text": "Short meeting"})
     assert response.status_code == 503
     assert "too long" in response.json()["detail"]
 

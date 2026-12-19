@@ -63,7 +63,7 @@ def test_complete_rate_limit_exhausted() -> None:
 
     with pytest.raises(LLMProviderError, match="HTTP 429"):
         asyncio.run(make_provider(handler).complete(MESSAGES))
-    assert len(calls) == 3
+    assert len(calls) == 2
 
 
 def test_complete_timeout() -> None:
