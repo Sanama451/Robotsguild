@@ -113,6 +113,52 @@ export type ItemsPublic = {
 };
 
 /**
+ * MeetingSummary
+ */
+export type MeetingSummary = {
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Has Tasks
+     */
+    has_tasks: boolean;
+    /**
+     * Tasks
+     */
+    tasks: Array<MeetingTask>;
+};
+
+/**
+ * MeetingTask
+ */
+export type MeetingTask = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Assignee
+     */
+    assignee?: string | null;
+    /**
+     * Due
+     */
+    due?: string | null;
+};
+
+/**
+ * MeetingTranscript
+ */
+export type MeetingTranscript = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -920,6 +966,31 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type meetingsSummarizeData = {
+    body: MeetingTranscript;
+    path?: never;
+    query?: never;
+    url: '/api/v1/meetings/summary';
+};
+
+export type meetingsSummarizeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type meetingsSummarizeError = meetingsSummarizeErrors[keyof meetingsSummarizeErrors];
+
+export type meetingsSummarizeResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeetingSummary;
+};
+
+export type meetingsSummarizeResponse = meetingsSummarizeResponses[keyof meetingsSummarizeResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
