@@ -65,6 +65,14 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER: EmailStr
     FIRST_SUPERUSER_PASSWORD: str
 
+    LLM_PROVIDER: Literal["groq", "openai"] = "groq"
+    GROQ_API_KEY: str | None = None
+    OPENAI_API_KEY: str | None = None
+    LLM_GROQ_MODEL: str = "openai/gpt-oss-120b"
+    LLM_OPENAI_MODEL: str = "gpt-4o-mini"
+    LLM_TIMEOUT_SECONDS: float = 30
+    LLM_MAX_TOKENS: int = 1500
+
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
             message = (
