@@ -72,7 +72,7 @@ class Settings(BaseSettings):
     LLM_OPENAI_MODEL: str = "gpt-4o-mini"
     LLM_TIMEOUT_SECONDS: float = 30
     LLM_TOTAL_TIMEOUT_SECONDS: float = 45
-    LLM_MAX_TOKENS: int = 1500
+    LLM_MAX_TOKENS: int = 3000
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
