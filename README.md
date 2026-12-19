@@ -34,10 +34,9 @@ bun run dev
 
 Фронтенд откроется на <http://localhost:5173>, бэкенд на <http://localhost:8000>.
 
-Через Docker Compose, с уже собранным фронтендом:
+Через Docker Compose:
 
 ```bash
-cd frontend && bun run build && cd ..
 export GROQ_API_KEY=...
 docker compose run --rm backend bash scripts/prestart.sh
 docker compose watch
