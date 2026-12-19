@@ -124,3 +124,29 @@ test("Error keeps the text and retry works", async ({ page }) => {
   await page.getByRole("button", { name: "Повторить" }).click()
   await expect(page.getByText(result.summary)).toBeVisible()
 })
+
+test("Rate limit shows a message, keeps the text and retry works", async ({
+  page,
+}) => {
+  let limited = true
+  await page.route(summaryUrl, (route) =>
+    limited
+      ? route.fulfill({
+          status: 429,
+          json: { detail: "Too many requests, please try again in a minute" },
+        })
+      : route.fulfill({ json: result }),
+  )
+  await page.goto("/")
+
+  const input = page.getByLabel("Расшифровка встречи")
+  await input.fill("Аня берёт макет.")
+  await submit(page)
+
+  await expect(page.getByText("Слишком много запросов")).toBeVisible()
+  await expect(input).toHaveValue("Аня берёт макет.")
+
+  limited = false
+  await page.getByRole("button", { name: "Повторить" }).click()
+  await expect(page.getByText(result.summary)).toBeVisible()
+})
