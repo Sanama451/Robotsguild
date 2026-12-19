@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.routes.meetings import recent_requests
 from app.core.config import settings
 from app.llm.base import LLMProvider, LLMProviderError, LLMProviderTimeoutError
 
@@ -23,6 +24,11 @@ class FakeProvider(LLMProvider):
         if self.error:
             raise self.error
         return self.replies.pop(0)
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limit() -> None:
+    recent_requests.clear()
 
 
 @pytest.fixture
@@ -129,6 +135,20 @@ def test_summarize_meeting_provider_timeout(
     response = client.post(URL, json={"text": "Short meeting"})
     assert response.status_code == 503
     assert "too long" in response.json()["detail"]
+
+
+def test_summarize_meeting_rate_limited(
+    client: TestClient, provider: FakeProvider
+) -> None:
+    provider.replies = [
+        json.dumps({"summary": "Ok.", "has_tasks": False, "tasks": []})
+    ] * 2
+    with patch("app.core.config.settings.MEETINGS_RATE_LIMIT_PER_MINUTE", 2):
+        statuses = [
+            client.post(URL, json={"text": "Meeting"}).status_code for _ in range(3)
+        ]
+    assert statuses == [200, 200, 429]
+    assert len(provider.calls) == 2
 
 
 def test_summarize_meeting_total_timeout(client: TestClient) -> None:

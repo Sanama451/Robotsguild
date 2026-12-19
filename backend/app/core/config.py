@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     LLM_TIMEOUT_SECONDS: float = 30
     LLM_TOTAL_TIMEOUT_SECONDS: float = 45
     LLM_MAX_TOKENS: int = 3000
+    MEETINGS_RATE_LIMIT_PER_MINUTE: int = 10
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
