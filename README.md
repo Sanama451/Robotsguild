@@ -1,88 +1,113 @@
-# Full Stack FastAPI Template
+# Meeting summary
 
-[![Test Docker Compose](../../actions/workflows/test-docker-compose.yml/badge.svg)](../../actions/workflows/test-docker-compose.yml)
-[![Test Backend](../../actions/workflows/test-backend.yml/badge.svg)](../../actions/workflows/test-backend.yml)
+Вставляете расшифровку встречи, нажимаете кнопку и получаете короткое резюме и список задач. Исполнитель и срок указываются только если их назвали на встрече; если задач не обсуждали, приложение так и пишет.
 
-## Technology Stack and Features
+Демо: https://robotsguild.fastapicloud.dev
 
-- ⚡ [**FastAPI**](https://fastapi.tiangolo.com) for the Python backend API.
-  - 🧰 [SQLModel](https://sqlmodel.tiangolo.com) for the Python SQL database interactions (ORM).
-  - 🔍 [Pydantic](https://docs.pydantic.dev), used by FastAPI, for the data validation and settings management.
-  - 💾 [PostgreSQL](https://www.postgresql.org) as the SQL database.
-- 🚀 [React](https://react.dev) for the frontend.
-  - 🧩 Built into the backend application and served by FastAPI on the same domain as the API.
-  - 💃 Using TypeScript, hooks, [Vite](https://vitejs.dev), and other parts of a modern frontend stack.
-  - 🎨 [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) for the frontend components.
-  - 🤖 An automatically generated frontend client.
-  - 🧪 [Playwright](https://playwright.dev) for end-to-end testing.
-  - 🦇 Dark mode support.
-- ☁️ [FastAPI Cloud](https://fastapicloud.com) for deployment.
-- 🐋 [Docker Compose](https://www.docker.com) for local services and self-hosted deployment.
-  - 📞 [Traefik](https://traefik.io) as a reverse proxy with automatic HTTPS.
-- 🔒 Secure password hashing by default.
-- 🔑 JWT (JSON Web Token) authentication.
-- 📫 Email-based password recovery.
-- ✉️ [React Email](https://react.email) for email templates.
-- 📬 [Mailpit](https://mailpit.axllent.org) for local email testing during development.
-- ✅ Tests with [Pytest](https://pytest.org).
-- 🏭 CI (continuous integration) and CD (continuous deployment) based on GitHub Actions.
+## Стек
 
-### Dashboard Login
+- Бэкенд: FastAPI, Python 3.14, uv.
+- Фронтенд: React, TypeScript, Vite, TanStack Router и Query, Tailwind, shadcn/ui, bun.
+- LLM: Groq с моделью `openai/gpt-oss-120b`, по умолчанию. Можно переключить на OpenAI.
+- Тесты: pytest и Playwright.
+- Приложение собрано на шаблоне full-stack-fastapi-template. Вход и регистрация из шаблона остались на своих адресах, главная страница `/` теперь инструмент для резюме.
 
-![Dashboard login screenshot](img/login.png)
+## Запуск локально
 
-### Dashboard - Admin
+Нужны [uv](https://docs.astral.sh/uv/) и [bun](https://bun.sh). Ключ задайте в окружении, а не в файле (см. ниже).
 
-![Admin dashboard screenshot](img/dashboard.png)
+```bash
+export GROQ_API_KEY=...
+docker compose up -d db
+cd backend
+uv sync
+uv run bash scripts/prestart.sh
+uv run fastapi dev
+```
 
-### Dashboard - Items
+В другом терминале, из корня проекта:
 
-![Items dashboard screenshot](img/dashboard-items.png)
+```bash
+bun install
+bun run dev
+```
 
-### Dashboard - Dark Mode
+Фронтенд откроется на <http://localhost:5173>, бэкенд на <http://localhost:8000>.
 
-![Dark mode dashboard screenshot](img/dashboard-dark.png)
+Через Docker Compose:
 
-### React Email Templates
+```bash
+export GROQ_API_KEY=...
+docker compose run --rm backend bash scripts/prestart.sh
+docker compose watch
+```
 
-![Email templates screenshot](img/react-email.png)
+Приложение будет на <http://localhost:8000>. Подробнее про разработку в [development.md](./development.md), про деплой в [deployment.md](./deployment.md).
 
-### Mailpit - Local Email Testing
+## Переменные окружения
 
-![Mailpit screenshot](img/mailpit.png)
+Настройки читаются из окружения и из `.env` в корне. Все, что связано с LLM, необязательно, кроме ключа.
 
-### Interactive API Documentation
+| Переменная | По умолчанию | Что делает |
+|---|---|---|
+| `LLM_PROVIDER` | `groq` | `groq` или `openai` |
+| `GROQ_API_KEY` | пусто | ключ Groq |
+| `OPENAI_API_KEY` | пусто | ключ OpenAI, нужен при `LLM_PROVIDER=openai` |
+| `LLM_GROQ_MODEL` | `openai/gpt-oss-120b` | модель для Groq |
+| `LLM_OPENAI_MODEL` | `gpt-4o-mini` | модель для OpenAI |
+| `LLM_TIMEOUT_SECONDS` | `30` | таймаут одного обращения к модели |
+| `LLM_TOTAL_TIMEOUT_SECONDS` | `45` | общий лимит на запрос, вместе с повторами |
+| `LLM_MAX_TOKENS` | `3000` | лимит токенов ответа (у reasoning-моделей в него входят и рассуждения) |
+| `MEETINGS_RATE_LIMIT_PER_MINUTE` | `10` | запросов в минуту с одного IP |
 
-![API docs](img/docs.png)
+Остальные переменные (`SECRET_KEY`, `FIRST_SUPERUSER`, `POSTGRES_PASSWORD` и т. д.) остались от шаблона и описаны в [development.md](./development.md).
 
-## How to Use It
+### Ключ
 
-Click the **Use this template** button at the top of this page to create a new repository.
+Ключ не коммитится. Задайте `GROQ_API_KEY` переменной окружения в shell или в настройках деплоя. Файл `.env` в репозитории отслеживается git и содержит только заглушки, настоящие значения в него писать не надо. Если ключа нет, эндпоинт отвечает 503 с понятным сообщением, остальное приложение работает.
 
-## Backend Development
+Переключение на OpenAI: `LLM_PROVIDER=openai` и `OPENAI_API_KEY=...`, при желании `LLM_OPENAI_MODEL`.
 
-Backend docs: [backend/README.md](./backend/README.md).
+## Тесты
 
-## Frontend Development
+```bash
+cd backend && uv run bash scripts/test.sh
+cd frontend && bunx playwright test
+```
 
-Frontend docs: [frontend/README.md](./frontend/README.md).
+Для бэкенд-тестов нужна база из `docker compose up -d db`. Для Playwright должны быть запущены бэкенд и фронтенд. Вызовы LLM в тестах замоканы, реальный ключ не нужен.
 
-## Deployment
+## Как это работает
 
-FastAPI Cloud deployment: [deployment.md](./deployment.md).
+1. Страница проверяет текст: пустой или длиннее 20000 символов не отправляется.
+2. Клиент (сгенерированный из OpenAPI) шлет `POST /api/v1/meetings/summary`.
+3. Сервер проверяет лимит запросов с IP и тело запроса, потом обращается к модели.
+4. Модель просит вернуть JSON: резюме и список задач с полями `title`, `assignee`, `due`. Ответ проверяется pydantic, при невалидном JSON делается одна повторная попытка.
+5. Страница показывает два блока, резюме и задачи. При ошибке текст остается в поле, можно нажать кнопку еще раз.
 
-Self-hosted deployment with Docker Compose: [deployment-docker-compose.md](./deployment-docker-compose.md).
+## Технические решения
 
-## Development
+- Модель вызывается на сервере, чтобы ключ не попадал в браузер.
+- Один клиент для OpenAI-совместимого API и небольшая фабрика: провайдер выбирается через `LLM_PROVIDER`, код не меняется. Groq и OpenAI говорят на одном протоколе.
+- Ответ модели структурированный (JSON) и проверяется на сервере. Флаг `has_tasks` выставляется по фактическому списку задач, а не со слов модели.
+- Исполнитель и срок заполняются, только если названы в тексте. Относительные слова вроде "в пятницу" не превращаются в дату, а дата релиза не считается сроком задачи.
+- Эндпоинт публичный, поэтому есть лимит 20000 символов на текст, лимит запросов с одного IP, ограничение числа одновременных обращений к модели и общий таймаут.
+- Одно развертывание: бэкенд отдает собранный фронтенд.
+- Базы данных для самой функции нет, ничего не сохраняется.
 
-General development docs: [development.md](./development.md).
+## Ограничения
 
-This includes the local FastAPI and Vite workflow, Docker Compose services, `.env` configuration, and more.
+- Лимит запросов хранится в памяти процесса. При нескольких процессах или перезапуске он не общий и сбрасывается.
+- Истории нет, после перезагрузки страницы результат пропадает.
+- Модель может ошибаться: пропустить задачу или неверно понять, кто за нее отвечает.
+- Бесплатный тариф Groq имеет свои лимиты, при их превышении пользователь увидит ошибку.
+- `gpt-oss-120b` это открытая модель OpenAI, но не самая сильная из их линейки. Я выбрал ее за скорость и совместимость с API OpenAI. Для более сильной модели достаточно переменных окружения (см. выше).
+- Тексты длиннее 20000 символов не принимаются, а не режутся.
 
-## Release Notes
+## Что улучшить, будь больше времени
 
-Check the file [release-notes.md](./release-notes.md).
-
-## License
-
-The Full Stack FastAPI Template is licensed under the terms of the MIT license.
+- Общий лимит запросов (Redis) вместо памяти процесса и дневной лимит.
+- История резюме и вход для тех, кому она нужна.
+- Потоковый вывод, чтобы результат появлялся по мере генерации.
+- Загрузка файла с расшифровкой и экспорт результата.
+- Сравнить несколько моделей на наборе реальных встреч и закрепить это тестами.
